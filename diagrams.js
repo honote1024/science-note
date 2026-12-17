@@ -7,7 +7,7 @@ const D=(()=>{
  const text=(x,y,s,extra='')=>`<text x="${x}" y="${y}" ${extra}>${s}</text>`;
  const poly=(p,extra='')=>`<polyline points="${p}" ${extra}/>`;
  const arrow=(x,y,X,Y)=>line(x,y,X,Y)+`<path d="M ${X} ${Y} l -4 -7 m 4 7 l 4 -7" transform="rotate(${Math.atan2(Y-y,X-x)*180/Math.PI-90} ${X} ${Y})"/>`;
- const svg=(s,w=320,h=140)=>`<svg class="diagram-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="問題の模式図（数値は本文と図中の表示に従う）" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#26384a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${s}</g></svg>`;
+ const svg=(s,w=320,h=140)=>`<svg class="diagram-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="問題の模式図（数値は本文と図中の表示に従う）" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#26384a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${s}</g></svg>`;
  const dim=(x,X,y,label)=>line(x,y,X,y)+line(x,y-4,x,y+4)+line(X,y-4,X,y+4)+text((x+X)/2,y-5,label);
  const weight=(x,y,label)=>line(x,54,x,y)+rect(x-22,y,44,22,'fill="#eef1f4"')+text(x,y+15,label);
  function lever(left,right,loads,{beam='',support2=false}={}){

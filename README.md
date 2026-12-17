@@ -1,6 +1,4 @@
-# りかノート｜小テスト 
-
-https://honote1024.github.io/science-note/
+# りかノート｜小テスト v2
 
 小学6年生の中学受験理科向け。基礎事項を覚えた後、知識の運用・立式・条件整理を反復するプリントジェネレータです。4分野12単元、知識180問・計算71種類。計算問題は同じ型で数値・図が変化します。入試基礎〜標準を想定しており、長い実験考察・難関校の大問を完全に網羅する教材ではありません。生物などの数量問題には実験条件を明記したモデル計算も含みます。
 
@@ -57,3 +55,8 @@ git push
 GitHubで空のリポジトリを作成し、ローカルの `science-note` フォルダで `git init`、`git add .`、`git commit -m "Initial commit"`、`git branch -M main` を実行してください。GitHubで表示される自分のリポジトリの正しいHTTPS URLを `git remote add origin` の後ろに指定し、`git push -u origin main` を実行します。`origin` が登録済みなら `git remote set-url origin` を使用します。
 
 GitHub Pagesの利用にはアカウントのプランとリポジトリの公開設定が対応している必要があります。公開可能なら Settings → Pages → Deploy from a branch → main / (root) を選択。Publicにする場合はソースコードとコミット履歴も公開されることに注意してください。
+
+
+## Ver.2.1 モバイル表示修正
+
+SVGの幅・高さ・縦横比を明示し、小画面では固定の描画領域を確保します。問題文・図・解答欄をCSS Gridで配置し、`display: contents`への依存をなくしました。全教材データはVer.2と同一です。CSS/JSのURLにバージョンを付けて旧版キャッシュとの混在を防ぎます。
