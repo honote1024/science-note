@@ -1,3 +1,61 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="小学6年生向け中学受験理科の小テスト。知識・計算を繰り返し練習するA4プリントジェネレータ。"><title>りかノート｜小テスト</title><link rel="stylesheet" href="style.css?v=2.1"></head>
-<body><main><aside><div class="brand">＋ りかノート</div><nav id="domains" aria-label="出題分野"></nav><div class="setting"><label for="unit">単元</label><select id="unit"></select></div><div class="setting"><label>出題形式</label><div class="segments" id="modes" role="group" aria-label="出題形式"><button data-mode="mixed" aria-pressed="true">ミックス</button><button data-mode="knowledge" aria-pressed="false">知識</button><button data-mode="calculation" aria-pressed="false">計算</button></div></div><div class="setting"><label for="count">問題数</label><select id="count"><option value="5">5問</option><option value="10" selected>10問</option><option value="15">15問</option><option value="20">20問</option></select></div><button id="show" aria-pressed="false">解答を表示</button><div class="setting printsetting"><label for="printMode">印刷内容</label><select id="printMode"><option value="both">問題と解答</option><option value="questions">問題のみ</option><option value="answers">解答のみ</option></select></div><button id="print">印刷</button><div class="reset"><button id="reset">問題のリセット</button></div><div id="status" role="status" aria-live="polite"></div></aside><div id="view" aria-label="プリントプレビュー"></div></main><div id="paper" class="paper" aria-hidden="true"></div><noscript>JavaScriptを有効にしてください。</noscript><script src="diagrams.js?v=2.1"></script><script src="knowledge.js?v=2.1"></script><script src="calculations.js?v=2.1"></script><script src="app.js?v=2.1"></script></body></html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="小学6年生向け中学受験理科の小テスト。知識・計算を繰り返し練習するA4プリントジェネレータ。"
+    />
+    <title>りかノート｜小テスト</title>
+    <link rel="stylesheet" href="style.css?v=2.2" />
+  </head>
+  <body>
+    <main>
+      <aside>
+        <div class="brand">＋ りかノート</div>
+        <nav id="domains" aria-label="出題分野"></nav>
+        <div class="setting">
+          <label for="unit">単元</label>
+          <select id="unit"></select>
+        </div>
+        <div class="setting">
+          <label>出題形式</label>
+          <div class="segments" id="modes" role="group" aria-label="出題形式">
+            <button data-mode="mixed" aria-pressed="true">ミックス</button>
+            <button data-mode="knowledge" aria-pressed="false">知識</button>
+            <button data-mode="calculation" aria-pressed="false">計算</button>
+          </div>
+        </div>
+        <div class="setting">
+          <label for="count">問題数</label>
+          <select id="count">
+            <option value="5">5問</option>
+            <option value="10" selected>10問</option>
+            <option value="15">15問</option>
+            <option value="20">20問</option>
+          </select>
+        </div>
+        <button id="show" aria-pressed="false">解答を表示</button>
+        <div class="setting printsetting">
+          <label for="printMode">印刷内容</label>
+          <select id="printMode">
+            <option value="both">問題と解答</option>
+            <option value="questions">問題のみ</option>
+            <option value="answers">解答のみ</option>
+          </select>
+        </div>
+        <button id="print">印刷</button>
+        <div class="reset"><button id="reset">問題のリセット</button></div>
+        <div id="status" role="status" aria-live="polite"></div>
+      </aside>
+      <div id="view" aria-label="プリントプレビュー"></div>
+    </main>
+    <div id="paper" class="paper" aria-hidden="true"></div>
+    <noscript>JavaScriptを有効にしてください。</noscript>
+    <script src="diagrams.js?v=2.2"></script>
+    <script src="knowledge.js?v=2.2"></script>
+    <script src="calculations.js?v=2.2"></script>
+    <script src="app.js?v=2.2"></script>
+  </body>
+</html>

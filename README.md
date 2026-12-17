@@ -19,21 +19,51 @@ https://honote1024.github.io/science-note/
 
 ## ファイル構成
 
-| ファイル | 役割 |
-|---|---|
-| `index.html` | 画面の構造、各スクリプトの読み込み |
-| `style.css` | 画面・印刷用CSS |
-| `diagrams.js` | SVG模式図・表を生成する共通関数 |
-| `knowledge.js` | 知識問題の問題文、正答、解説、必要な図 |
-| `calculations.js` | ランダムな計算問題の生成関数 |
-| `app.js` | 抽選、画面操作、プリント生成 |
-| `.nojekyll` | GitHub Pages用 |
+| ファイル           | 役割                                   |
+| ------------------ | -------------------------------------- |
+| `index.html`       | 画面の構造、各スクリプトの読み込み     |
+| `style.css`        | 画面・印刷用CSS                        |
+| `diagrams.js`      | SVG模式図・表を生成する共通関数        |
+| `knowledge.js`     | 知識問題の問題文、正答、解説、必要な図 |
+| `calculations.js`  | ランダムな計算問題の生成関数           |
+| `app.js`           | 抽選、画面操作、プリント生成           |
+| `.prettierrc.json` | HTML整形時の空白ルール                 |
+| `.nojekyll`        | GitHub Pages用                         |
+
+### アプリ内部の流れ
+
+`app.js` は、上から次の順に処理を分けています。
+
+1. `GROUPS`・`UNITS`・`MODE_LABELS` で画面に使う設定を定義する。
+2. `drawKnowledgeQuestions` と `drawCalculationQuestions` で問題を抽選する。
+3. `renderQuestion`・`renderPage`・`renderPages` でプレビュー用HTMLを組み立てる。
+4. `renderApplication` で現在の `state` を画面と印刷領域へ反映する。
+5. `attachEventListeners` で操作を受け取り、必要な場合だけ再生成する。
+
+画面の選択状態は `state` に集約しています。新しい設定を追加するときは、状態を更新した後に `generateNewSet` または `renderApplication` を呼び出してください。
 
 ### 問題を編集する
 
 `knowledge.js` の各単元内は1行1問、`問題文|答え|解説` の順です。解説が不要なら末尾を空欄にできます。単元IDは `app.js` の `UNITS` を参照。図を付ける場合は末尾の `.figure` 設定を参考にしてください。
 
 `calculations.js` の各関数は `r(最小整数,最大整数)` を引数として使い、`[問題文, 正答, 解説, 図または表（省略可）]` を返します。必ず同じ変数から問題・答え・図の数値を生成します。分数や小数の場合は必要な丸め方・単位を問題に明記してください。図は `D.lever`、`D.pulley`、`D.circuit`、`D.table` などの共通関数を利用できます。
+
+### コードを検証・整形する
+
+JavaScriptの構文を確認するには、プロジェクトのフォルダで次を実行します。
+
+```bash
+node --check app.js
+node --check diagrams.js
+node --check knowledge.js
+node --check calculations.js
+```
+
+全ファイルの書式を揃える場合は、次を実行します。Prettierは一時実行されるため、プロジェクトへのインストールは不要です。
+
+```bash
+npx --yes prettier@3.4.2 --write app.js calculations.js knowledge.js diagrams.js index.html style.css README.md .prettierrc.json
+```
 
 ## 既存の science-note を v2 に更新する（推奨）
 
@@ -56,7 +86,6 @@ git push
 GitHubで空のリポジトリを作成し、ローカルの `science-note` フォルダで `git init`、`git add .`、`git commit -m "Initial commit"`、`git branch -M main` を実行してください。GitHubで表示される自分のリポジトリの正しいHTTPS URLを `git remote add origin` の後ろに指定し、`git push -u origin main` を実行します。`origin` が登録済みなら `git remote set-url origin` を使用します。
 
 GitHub Pagesの利用にはアカウントのプランとリポジトリの公開設定が対応している必要があります。公開可能なら Settings → Pages → Deploy from a branch → main / (root) を選択。Publicにする場合はソースコードとコミット履歴も公開されることに注意してください。
-
 
 ## Ver.2.1 モバイル表示修正
 

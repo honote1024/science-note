@@ -1,25 +1,518 @@
-'use strict';
-const GROUPS=[['all','総合'],['physics','物理'],['chemistry','化学'],['biology','生物'],['earth','地学']];
-const UNITS={force:['物理','力・てこ・ばね・浮力'],electric:['物理','電気・磁石'],light:['物理','光・音'],solution:['化学','水溶液・濃度・溶解度'],reaction:['化学','気体・水溶液の性質・反応'],heat:['化学','状態変化・熱'],plants:['生物','植物'],animals:['生物','動物・昆虫・生態系'],human:['生物','人体'],weather:['地学','気象'],astro:['地学','天体'],geology:['地学','地層・岩石・地震']};
-const UNIT_IDS=Object.keys(UNITS);
-const r=(min,max)=>Math.floor(Math.random()*(max-min+1))+min;
-function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){let j=r(0,i);[b[i],b[j]]=[b[j],b[i]];}return b;}
-// 各単元を一巡ずつ選択して、総合問題が特定の単元に偏らないようにする。
-function knowledgeSet(ids,n,exclude){const buckets=ids.map(id=>shuffle(KNOWLEDGE[id].filter(x=>!exclude.has(x.q))));const out=[];while(out.length<n){let found=false;for(const b of shuffle(buckets)){if(b.length&&out.length<n){out.push(b.pop());found=true;}}if(!found)break;}return out;}
-function calculationSet(ids,n,exclude){const pools=ids.map(unit=>CALCULATIONS[unit].map(fn=>({unit,fn})));const seen=new Set(exclude);const out=[];let round=[];for(let attempt=0;out.length<n&&attempt<5000;attempt++){if(!round.length){const copies=pools.map(p=>shuffle(p));while(copies.some(p=>p.length)){for(const p of shuffle(copies)){if(p.length)round.push(p.pop());}}}const {unit,fn}=round.shift();const [q,a,e,figure='']=fn(r);const key=q+figure;if(seen.has(key))continue;seen.add(key);out.push({q,a,e,figure,key,kind:'calculation',unit});}return out;}
-function generateSet(ids,mode,n,previous=[]){const exclude=new Set(previous.map(x=>x.key||x.q));const kn=mode==='calculation'?0:mode==='knowledge'?n:Math.ceil(n/2);const cn=n-kn;let k=knowledgeSet(ids,kn,exclude);if(k.length<kn){const used=new Set(k.map(x=>x.q));k.push(...knowledgeSet(ids,kn-k.length,used));}let c=calculationSet(ids,cn,exclude);if(c.length<cn){c.push(...calculationSet(ids,cn-c.length,new Set(c.map(x=>x.key||x.q))));}if(k.length!==kn||c.length!==cn)throw new Error('問題数が不足しています。');return shuffle([...k,...c]);}
-const $=id=>document.getElementById(id);let group='all',unit='all',mode='mixed',questions=[],showAnswers=false;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function groupName(){return GROUPS.find(x=>x[0]===group)[1];}
-function eligible(){return unit!=='all'?[unit]:group==='all'?UNIT_IDS:UNIT_IDS.filter(id=>UNITS[id][0]===groupName());}
-function label(){return unit==='all'?(group==='all'?'全分野':groupName()+'・全単元'):UNITS[unit][1];}
-function currentMode(){return {mixed:'ミックス',knowledge:'知識',calculation:'計算'}[mode];}
-function setUnitOptions(){const ids=group==='all'?UNIT_IDS:UNIT_IDS.filter(id=>UNITS[id][0]===groupName());$('unit').replaceChildren(new Option(group==='all'?'全単元':'全単元（'+groupName()+'）','all'));for(const id of ids){$('unit').add(new Option((group==='all'?UNITS[id][0]+'｜':'')+UNITS[id][1],id));}$('unit').value=unit;}
-function updateCount(){const max=mode==='knowledge'?eligible().reduce((n,id)=>n+KNOWLEDGE[id].length,0):Infinity;for(const o of $('count').options)o.disabled=Number(o.value)>max;if($('count').selectedOptions[0]?.disabled)$('count').value=[...$('count').options].filter(o=>!o.disabled).at(-1).value;}
-function newSet(replace=false){updateCount();questions=generateSet(eligible(),mode,Number($('count').value),replace?questions:[]);showAnswers=false;render();}
-function makePage(items,offset,pages,index,answers,compact){const title='りかノート｜小テスト';const h=items.map((item,i)=>`<div class="q ${item.figure?'withFigure':''}"><span class="num">${offset+i+1}.</span><div class="qbody"><p class="prompt">${esc(item.q)}</p>${item.figure?`<div class="figure">${item.figure}</div>`:''}${answers?`<div class="solution">${item.e?`<div class="work">${esc(item.e)}</div>`:''}<div class="answer"><b>答え</b>${esc(item.a)}</div></div>`:`<div class="blank"><div class="workline"></div><div class="answerline">答え<span></span></div></div>`}</div></div>`).join('');return `<article class="${answers?'answerPage ':''}${compact?'compactPage':'widePage'}"><header><h1>${title}${answers?'　解答':''}</h1>${answers?'': '<span class="name">名前　________________</span>'}</header><div class="meta"><b>${esc(label())}　｜　${esc(currentMode())}</b><span class="pageNo">${questions.length}問　${index+1} / ${pages}</span></div><section class="qs" style="--rows:${compact?Math.ceil(items.length/2):5}">${h}</section><footer><span>RIKA NOTE / 入試基礎・標準</span><span>${answers?'解答':'問題'}</span></footer></article>`;}
-function pages(answers){const compact=mode==='knowledge'&&!questions.some(x=>x.figure);const per=compact?10:5;const n=Math.ceil(questions.length/per);let out='';for(let i=0;i<n;i++)out+=makePage(questions.slice(i*per,(i+1)*per),i*per,n,i,answers,compact);return out;}
-function preparePrint(){let p=$('printMode').value;$('paper').innerHTML=(p!=='answers'?pages(false):'')+(p!=='questions'?pages(true):'');}
-function render(){for(const b of $('domains').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.group===group));for(const b of $('modes').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));$('show').textContent=showAnswers?'問題を表示':'解答を表示';$('show').setAttribute('aria-pressed',String(showAnswers));$('view').innerHTML=pages(showAnswers);preparePrint();$('status').textContent=questions.length+'問 ｜ 知識 '+questions.filter(x=>x.kind==='knowledge').length+'・計算 '+questions.filter(x=>x.kind==='calculation').length;}
-function init(){for(const [i,[id,name]] of GROUPS.entries()){const b=document.createElement('button');b.dataset.group=id;b.innerHTML=`<small>${String(i).padStart(2,'0')}</small>${name}`;b.onclick=()=>{if(group===id)return;group=id;unit='all';setUnitOptions();newSet();};$('domains').append(b);}setUnitOptions();$('unit').onchange=()=>{unit=$('unit').value;newSet();};for(const b of $('modes').querySelectorAll('button'))b.onclick=()=>{if(mode===b.dataset.mode)return;mode=b.dataset.mode;newSet();};$('count').onchange=()=>newSet();$('show').onclick=()=>{showAnswers=!showAnswers;render();};$('printMode').onchange=preparePrint;$('print').onclick=()=>{preparePrint();window.print();};$('reset').onclick=()=>{if(confirm('現在の問題を新しい問題に入れ替えますか？'))newSet(true);};window.addEventListener('beforeprint',preparePrint);newSet();}
-if(typeof document!=='undefined')init();
+"use strict";
+
+const APP_TITLE = "りかノート｜小テスト";
+const QUESTIONS_PER_WIDE_PAGE = 5;
+const QUESTIONS_PER_COMPACT_PAGE = 10;
+const MAX_CALCULATION_ATTEMPTS = 5000;
+
+const GROUPS = [
+  { id: "all", label: "総合" },
+  { id: "physics", label: "物理" },
+  { id: "chemistry", label: "化学" },
+  { id: "biology", label: "生物" },
+  { id: "earth", label: "地学" },
+];
+
+const UNITS = {
+  force: { groupId: "physics", label: "力・てこ・ばね・浮力" },
+  electric: { groupId: "physics", label: "電気・磁石" },
+  light: { groupId: "physics", label: "光・音" },
+  solution: { groupId: "chemistry", label: "水溶液・濃度・溶解度" },
+  reaction: { groupId: "chemistry", label: "気体・水溶液の性質・反応" },
+  heat: { groupId: "chemistry", label: "状態変化・熱" },
+  plants: { groupId: "biology", label: "植物" },
+  animals: { groupId: "biology", label: "動物・昆虫・生態系" },
+  human: { groupId: "biology", label: "人体" },
+  weather: { groupId: "earth", label: "気象" },
+  astro: { groupId: "earth", label: "天体" },
+  geology: { groupId: "earth", label: "地層・岩石・地震" },
+};
+
+const MODE_LABELS = {
+  mixed: "ミックス",
+  knowledge: "知識",
+  calculation: "計算",
+};
+
+const UNIT_IDS = Object.keys(UNITS);
+
+const state = {
+  groupId: "all",
+  unitId: "all",
+  mode: "mixed",
+  questions: [],
+  showingAnswers: false,
+};
+
+const element = (id) => document.getElementById(id);
+
+function randomInteger(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function shuffled(items) {
+  const result = [...items];
+
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const randomIndex = randomInteger(0, index);
+    [result[index], result[randomIndex]] = [result[randomIndex], result[index]];
+  }
+
+  return result;
+}
+
+function escapeHtml(value) {
+  const entities = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  };
+
+  return String(value).replace(/[<>"'&]/g, (character) => entities[character]);
+}
+
+// 単元ごとに1問ずつ巡回し、総合問題が一部の単元に偏るのを防ぐ。
+function drawKnowledgeQuestions(unitIds, count, excludedQuestions) {
+  const buckets = unitIds.map((unitId) =>
+    shuffled(
+      KNOWLEDGE[unitId].filter(
+        (question) => !excludedQuestions.has(question.q),
+      ),
+    ),
+  );
+  const selected = [];
+
+  while (selected.length < count) {
+    let questionWasAdded = false;
+
+    for (const bucket of shuffled(buckets)) {
+      if (bucket.length > 0 && selected.length < count) {
+        selected.push(bucket.pop());
+        questionWasAdded = true;
+      }
+    }
+
+    if (!questionWasAdded) {
+      break;
+    }
+  }
+
+  return selected;
+}
+
+function buildCalculationRound(generatorPools) {
+  const remainingPools = generatorPools.map((pool) => shuffled(pool));
+  const round = [];
+
+  while (remainingPools.some((pool) => pool.length > 0)) {
+    for (const pool of shuffled(remainingPools)) {
+      if (pool.length > 0) {
+        round.push(pool.pop());
+      }
+    }
+  }
+
+  return round;
+}
+
+function drawCalculationQuestions(unitIds, count, excludedQuestionKeys) {
+  const generatorPools = unitIds.map((unitId) =>
+    CALCULATIONS[unitId].map((generate) => ({ unitId, generate })),
+  );
+  const seenKeys = new Set(excludedQuestionKeys);
+  const selected = [];
+  let currentRound = [];
+
+  for (
+    let attempt = 0;
+    selected.length < count && attempt < MAX_CALCULATION_ATTEMPTS;
+    attempt += 1
+  ) {
+    if (currentRound.length === 0) {
+      currentRound = buildCalculationRound(generatorPools);
+    }
+
+    const generatorEntry = currentRound.shift();
+    if (!generatorEntry) {
+      break;
+    }
+
+    const { unitId, generate } = generatorEntry;
+    const [question, answer, explanation, figure = ""] =
+      generate(randomInteger);
+    const uniqueKey = question + figure;
+
+    if (seenKeys.has(uniqueKey)) {
+      continue;
+    }
+
+    seenKeys.add(uniqueKey);
+    selected.push({
+      q: question,
+      a: answer,
+      e: explanation,
+      figure,
+      key: uniqueKey,
+      kind: "calculation",
+      unit: unitId,
+    });
+  }
+
+  return selected;
+}
+
+function getQuestionTypeCounts(mode, totalCount) {
+  if (mode === "calculation") {
+    return { knowledge: 0, calculation: totalCount };
+  }
+
+  if (mode === "knowledge") {
+    return { knowledge: totalCount, calculation: 0 };
+  }
+
+  const knowledge = Math.ceil(totalCount / 2);
+  return { knowledge, calculation: totalCount - knowledge };
+}
+
+function generateQuestionSet(unitIds, mode, count, previousQuestions = []) {
+  const excludedKeys = new Set(
+    previousQuestions.map((question) => question.key || question.q),
+  );
+  const typeCounts = getQuestionTypeCounts(mode, count);
+
+  const knowledgeQuestions = drawKnowledgeQuestions(
+    unitIds,
+    typeCounts.knowledge,
+    excludedKeys,
+  );
+
+  // 前回分を除くと不足する場合は、今回選んだ問題との重複だけを避けて補充する。
+  if (knowledgeQuestions.length < typeCounts.knowledge) {
+    const selectedQuestions = new Set(
+      knowledgeQuestions.map((question) => question.q),
+    );
+    knowledgeQuestions.push(
+      ...drawKnowledgeQuestions(
+        unitIds,
+        typeCounts.knowledge - knowledgeQuestions.length,
+        selectedQuestions,
+      ),
+    );
+  }
+
+  const calculationQuestions = drawCalculationQuestions(
+    unitIds,
+    typeCounts.calculation,
+    excludedKeys,
+  );
+
+  if (calculationQuestions.length < typeCounts.calculation) {
+    const selectedKeys = new Set(
+      calculationQuestions.map((question) => question.key || question.q),
+    );
+    calculationQuestions.push(
+      ...drawCalculationQuestions(
+        unitIds,
+        typeCounts.calculation - calculationQuestions.length,
+        selectedKeys,
+      ),
+    );
+  }
+
+  if (
+    knowledgeQuestions.length !== typeCounts.knowledge ||
+    calculationQuestions.length !== typeCounts.calculation
+  ) {
+    throw new Error("問題数が不足しています。");
+  }
+
+  return shuffled([...knowledgeQuestions, ...calculationQuestions]);
+}
+
+function getGroupLabel(groupId = state.groupId) {
+  return GROUPS.find((group) => group.id === groupId)?.label ?? "";
+}
+
+function getUnitIdsForGroup(groupId) {
+  if (groupId === "all") {
+    return UNIT_IDS;
+  }
+
+  return UNIT_IDS.filter((unitId) => UNITS[unitId].groupId === groupId);
+}
+
+function getEligibleUnitIds() {
+  if (state.unitId !== "all") {
+    return [state.unitId];
+  }
+
+  return getUnitIdsForGroup(state.groupId);
+}
+
+function getSelectionLabel() {
+  if (state.unitId !== "all") {
+    return UNITS[state.unitId].label;
+  }
+
+  return state.groupId === "all" ? "全分野" : `${getGroupLabel()}・全単元`;
+}
+
+function createUnitOption(unitId, showGroupLabel) {
+  const unit = UNITS[unitId];
+  const prefix = showGroupLabel ? `${getGroupLabel(unit.groupId)}｜` : "";
+  return new Option(prefix + unit.label, unitId);
+}
+
+function updateUnitOptions() {
+  const unitSelect = element("unit");
+  const availableUnitIds = getUnitIdsForGroup(state.groupId);
+  const allUnitsLabel =
+    state.groupId === "all" ? "全単元" : `全単元（${getGroupLabel()}）`;
+
+  unitSelect.replaceChildren(new Option(allUnitsLabel, "all"));
+
+  for (const unitId of availableUnitIds) {
+    unitSelect.add(createUnitOption(unitId, state.groupId === "all"));
+  }
+
+  unitSelect.value = state.unitId;
+}
+
+function updateQuestionCountOptions() {
+  const countSelect = element("count");
+  const maximumCount =
+    state.mode === "knowledge"
+      ? getEligibleUnitIds().reduce(
+          (total, unitId) => total + KNOWLEDGE[unitId].length,
+          0,
+        )
+      : Infinity;
+
+  for (const option of countSelect.options) {
+    option.disabled = Number(option.value) > maximumCount;
+  }
+
+  if (countSelect.selectedOptions[0]?.disabled) {
+    const enabledOptions = [...countSelect.options].filter(
+      (option) => !option.disabled,
+    );
+    countSelect.value = enabledOptions.at(-1).value;
+  }
+}
+
+function renderQuestion(question, questionNumber, showAnswer) {
+  const figureClass = question.figure ? " withFigure" : "";
+  const figureMarkup = question.figure
+    ? `<div class="figure">${question.figure}</div>`
+    : "";
+  const answerMarkup = showAnswer
+    ? `<div class="solution">
+        ${question.e ? `<div class="work">${escapeHtml(question.e)}</div>` : ""}
+        <div class="answer"><b>答え</b>${escapeHtml(question.a)}</div>
+      </div>`
+    : `<div class="blank">
+        <div class="workline"></div>
+        <div class="answerline">答え<span></span></div>
+      </div>`;
+
+  return `<div class="q${figureClass}">
+    <span class="num">${questionNumber}.</span>
+    <div class="qbody">
+      <p class="prompt">${escapeHtml(question.q)}</p>
+      ${figureMarkup}
+      ${answerMarkup}
+    </div>
+  </div>`;
+}
+
+function renderPage(
+  pageQuestions,
+  questionOffset,
+  pageCount,
+  pageIndex,
+  showAnswers,
+  compact,
+) {
+  const questionMarkup = pageQuestions
+    .map((question, index) =>
+      renderQuestion(question, questionOffset + index + 1, showAnswers),
+    )
+    .join("");
+  const pageClasses = [
+    showAnswers ? "answerPage" : "",
+    compact ? "compactPage" : "widePage",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const rowCount = compact ? Math.ceil(pageQuestions.length / 2) : 5;
+
+  return `<article class="${pageClasses}">
+    <header>
+      <h1>${APP_TITLE}${showAnswers ? "　解答" : ""}</h1>
+      ${showAnswers ? "" : '<span class="name">名前　________________</span>'}
+    </header>
+    <div class="meta">
+      <b>${escapeHtml(getSelectionLabel())}　｜　${escapeHtml(MODE_LABELS[state.mode])}</b>
+      <span class="pageNo">${state.questions.length}問　${pageIndex + 1} / ${pageCount}</span>
+    </div>
+    <section class="qs" style="--rows:${rowCount}">${questionMarkup}</section>
+    <footer>
+      <span>RIKA NOTE / 入試基礎・標準</span>
+      <span>${showAnswers ? "解答" : "問題"}</span>
+    </footer>
+  </article>`;
+}
+
+function renderPages(showAnswers) {
+  const compact =
+    state.mode === "knowledge" &&
+    !state.questions.some((question) => question.figure);
+  const questionsPerPage = compact
+    ? QUESTIONS_PER_COMPACT_PAGE
+    : QUESTIONS_PER_WIDE_PAGE;
+  const pageCount = Math.ceil(state.questions.length / questionsPerPage);
+  const pageMarkup = [];
+
+  for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
+    const questionOffset = pageIndex * questionsPerPage;
+    const pageQuestions = state.questions.slice(
+      questionOffset,
+      questionOffset + questionsPerPage,
+    );
+
+    pageMarkup.push(
+      renderPage(
+        pageQuestions,
+        questionOffset,
+        pageCount,
+        pageIndex,
+        showAnswers,
+        compact,
+      ),
+    );
+  }
+
+  return pageMarkup.join("");
+}
+
+function preparePrintPages() {
+  const printMode = element("printMode").value;
+  const questionPages = printMode !== "answers" ? renderPages(false) : "";
+  const answerPages = printMode !== "questions" ? renderPages(true) : "";
+
+  element("paper").innerHTML = questionPages + answerPages;
+}
+
+function updatePressedButtons(containerId, dataAttribute, selectedValue) {
+  for (const button of element(containerId).querySelectorAll("button")) {
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset[dataAttribute] === selectedValue),
+    );
+  }
+}
+
+function renderApplication() {
+  updatePressedButtons("domains", "group", state.groupId);
+  updatePressedButtons("modes", "mode", state.mode);
+
+  const showButton = element("show");
+  showButton.textContent = state.showingAnswers ? "問題を表示" : "解答を表示";
+  showButton.setAttribute("aria-pressed", String(state.showingAnswers));
+
+  element("view").innerHTML = renderPages(state.showingAnswers);
+  element("status").textContent =
+    `${state.questions.length}問 ｜ ` +
+    `知識 ${state.questions.filter((question) => question.kind === "knowledge").length}・` +
+    `計算 ${state.questions.filter((question) => question.kind === "calculation").length}`;
+
+  preparePrintPages();
+}
+
+function generateNewSet(excludeCurrentQuestions = false) {
+  updateQuestionCountOptions();
+
+  const previousQuestions = excludeCurrentQuestions ? state.questions : [];
+  state.questions = generateQuestionSet(
+    getEligibleUnitIds(),
+    state.mode,
+    Number(element("count").value),
+    previousQuestions,
+  );
+  state.showingAnswers = false;
+
+  renderApplication();
+}
+
+function createGroupButtons() {
+  const domainNavigation = element("domains");
+
+  GROUPS.forEach((group, index) => {
+    const button = document.createElement("button");
+    button.dataset.group = group.id;
+    button.innerHTML =
+      `<small>${String(index).padStart(2, "0")}</small>` + group.label;
+    button.addEventListener("click", () => {
+      if (state.groupId === group.id) {
+        return;
+      }
+
+      state.groupId = group.id;
+      state.unitId = "all";
+      updateUnitOptions();
+      generateNewSet();
+    });
+    domainNavigation.append(button);
+  });
+}
+
+function attachEventListeners() {
+  element("unit").addEventListener("change", (event) => {
+    state.unitId = event.target.value;
+    generateNewSet();
+  });
+
+  for (const button of element("modes").querySelectorAll("button")) {
+    button.addEventListener("click", () => {
+      if (state.mode === button.dataset.mode) {
+        return;
+      }
+
+      state.mode = button.dataset.mode;
+      generateNewSet();
+    });
+  }
+
+  element("count").addEventListener("change", () => generateNewSet());
+  element("show").addEventListener("click", () => {
+    state.showingAnswers = !state.showingAnswers;
+    renderApplication();
+  });
+  element("printMode").addEventListener("change", preparePrintPages);
+  element("print").addEventListener("click", () => {
+    preparePrintPages();
+    window.print();
+  });
+  element("reset").addEventListener("click", () => {
+    const shouldReset = window.confirm(
+      "現在の問題を新しい問題に入れ替えますか？",
+    );
+    if (shouldReset) {
+      generateNewSet(true);
+    }
+  });
+  window.addEventListener("beforeprint", preparePrintPages);
+}
+
+function initializeApplication() {
+  createGroupButtons();
+  updateUnitOptions();
+  attachEventListeners();
+  generateNewSet();
+}
+
+if (typeof document !== "undefined") {
+  initializeApplication();
+}
